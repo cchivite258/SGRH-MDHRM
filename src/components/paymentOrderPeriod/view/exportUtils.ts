@@ -59,6 +59,7 @@ export class PaymentOrderBatchExporter {
     NEEDS_INTERVENTION: { text: "F06548", fill: "FDEDE9" },
     INTEGRATED: { text: "0AB39C", fill: "E7F7F5" },
     PROCESSED: { text: "FFFFFF", fill: "3577F1" },
+    NOTIFIED: { text: "0AB39C", fill: "E7F7F5" },
     POSTED: { text: "0AB39C", fill: "E7F7F5" },
   };
 
@@ -84,6 +85,7 @@ export class PaymentOrderBatchExporter {
     NEEDS_INTERVENTION: PaymentOrderBatchExporter.PDF_COLORS.danger,
     INTEGRATED: PaymentOrderBatchExporter.PDF_COLORS.success,
     PROCESSED: PaymentOrderBatchExporter.PDF_COLORS.primary,
+    NOTIFIED: PaymentOrderBatchExporter.PDF_COLORS.success,
     POSTED: PaymentOrderBatchExporter.PDF_COLORS.success,
   };
 

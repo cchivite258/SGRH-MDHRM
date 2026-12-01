@@ -27,6 +27,7 @@ import Step2 from "@/components/employee/create/TabInstitution&Classification.vu
 import Step3 from "@/components/employee/create/TabSalaryReview.vue";
 import Step4 from "@/components/employee/create/TabDependents.vue";
 import Step5 from "@/components/employee/create/TabHealthPlan.vue";
+import TabRefundDeductionOrders from "@/components/employee/shared/TabRefundDeductionOrders.vue";
 
 // Stores
 import { useEmployeeStore } from '@/store/employee/employeeStore';
@@ -223,6 +224,12 @@ const getDefaultEmployeeData = (): EmployeeInsertType => ({
 
 // Dados reativos do formulário
 let employeeData = reactive<EmployeeInsertType>(getDefaultEmployeeData());
+const employeeDisplayName = computed(() =>
+  [employeeData.firstName, employeeData.middleName, employeeData.lastName]
+    .map(part => part?.trim())
+    .filter(Boolean)
+    .join(" ")
+);
 const persistedErpCode = ref("");
 
 const resetEmployeeData = () => {
@@ -782,6 +789,17 @@ onBeforeUnmount(() => {
       :loading="loading"
       :show-save="canEditPaymentOrderData && !!employeeId"
       @save="saveEmployeePaymentOrder"
+    />
+  </FormCard>
+
+  <FormCard v-if="step === 7 && isEmployeeStepAllowed(7)" class="employee-form-section">
+    <TabRefundDeductionOrders
+      :employee-id="employeeId || ''"
+      :employee-name="employeeDisplayName"
+      :employee-number="employeeData.employeeNumber"
+      :previous-step="previousEmployeeStep"
+      :next-step="nextEmployeeStep"
+      @onStepChange="onStepChange"
     />
   </FormCard>
 

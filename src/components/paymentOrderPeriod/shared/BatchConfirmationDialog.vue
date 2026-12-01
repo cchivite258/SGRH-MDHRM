@@ -61,6 +61,13 @@ const actionConfigs: Record<BatchConfirmationAction, ActionConfig> = {
     text: "t-dialog-text-confirm-unprocess-batch",
     confirm: "t-yes-unprocess-batch",
   },
+  notify: {
+    icon: "ph-bell",
+    color: "success",
+    title: "t-dialog-title-confirm-notify-batch",
+    text: "t-dialog-text-confirm-notify-batch",
+    confirm: "t-yes-notify-batch",
+  },
   settle: {
     icon: "ph-coins",
     color: "success",
