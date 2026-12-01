@@ -210,6 +210,10 @@ export default class RefundDeductionPeriodService extends HttpService {
     return this.runStatusAction(id, "process");
   }
 
+  async notifyPaymentOrderPeriod(id: PaymentOrderPeriodId): Promise<ServiceResponse<PaymentOrderPeriodListing>> {
+    return this.runStatusAction(id, "notify");
+  }
+
   async unprocessPaymentOrderPeriod(
     id: PaymentOrderPeriodId,
     payload: RefundDeductionUnprocessPayload
@@ -234,7 +238,7 @@ export default class RefundDeductionPeriodService extends HttpService {
     }
   }
 
-  private runStatusAction(id: PaymentOrderPeriodId, action: "submit" | "process") {
+  private runStatusAction(id: PaymentOrderPeriodId, action: "submit" | "process" | "notify") {
     return this.runAction(id, action, () =>
       this.put<ApiResponse<PaymentOrderPeriodListing> | PaymentOrderPeriodListing>(`${ENDPOINT}/${id}/${action}`)
     );

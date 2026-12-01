@@ -24,6 +24,7 @@ import Step2 from "@/components/employee/view/TabInstitution&Classification.vue"
 import Step3 from "@/components/employee/view/TabSalaryReview.vue";
 import Step4 from "@/components/employee/view/TabDependents.vue";
 import Step5 from "@/components/employee/view/TabHealthPlan.vue";
+import TabRefundDeductionOrders from "@/components/employee/shared/TabRefundDeductionOrders.vue";
 import IntegrationDataCard from "@/components/shared/IntegrationDataCard.vue";
 
 // Stores
@@ -161,6 +162,12 @@ let employeeData = reactive<EmployeeInsertType>({
   department: undefined,
   position: undefined
 });
+const employeeDisplayName = computed(() =>
+  [employeeData.firstName, employeeData.middleName, employeeData.lastName]
+    .map(part => part?.trim())
+    .filter(Boolean)
+    .join(" ")
+);
 
 /**
  * Trata erros da API de forma consistente
@@ -529,6 +536,17 @@ onBeforeUnmount(() => {
       :model-value="employeeData.erpCode"
       :label="t('t-erp-code')"
       readonly
+    />
+  </FormCard>
+
+  <FormCard v-if="step === 7 && isEmployeeStepAllowed(7)" class="employee-form-section">
+    <TabRefundDeductionOrders
+      :employee-id="employeeId || ''"
+      :employee-name="employeeDisplayName"
+      :employee-number="employeeData.employeeNumber"
+      :previous-step="previousEmployeeStep"
+      :next-step="nextEmployeeStep"
+      @onStepChange="onStepChange"
     />
   </FormCard>
 

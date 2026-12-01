@@ -10,6 +10,7 @@ export type PaymentOrderPeriodStatus =
   | "NEEDS_INTERVENTION"
   | "INTEGRATED"
   | "PROCESSED"
+  | "NOTIFIED"
   | "POSTED";
 
 export type PaymentOrderLineType = "DEDUCTION" | "REFUND";
@@ -20,7 +21,8 @@ export type PaymentOrderWorkflowAction =
   | "resend"
   | "reopen"
   | "process"
-  | "unprocess";
+  | "unprocess"
+  | "notify";
 
 export type BatchConfirmationAction =
   | "generate"
@@ -30,6 +32,7 @@ export type BatchConfirmationAction =
   | "reopen"
   | "process"
   | "unprocess"
+  | "notify"
   | "settle"
   | "leave";
 
@@ -164,6 +167,7 @@ export type PaymentOrderPeriodHistoryAction =
   | "RESEND"
   | "PROCESS"
   | "UNPROCESS"
+  | "NOTIFY"
   | "POST";
 
 export type PaymentOrderLedger = "ACCOUNTS_PAYABLE" | "GENERAL_LEDGER";

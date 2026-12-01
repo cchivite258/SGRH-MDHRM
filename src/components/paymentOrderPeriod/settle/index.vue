@@ -152,6 +152,12 @@ const statusActions = computed(() => {
       if (action === "reopen") {
         return period.value?.status === "SUBMITTED" && canAny(permissions.reopen);
       }
+      if (action === "notify") {
+        return period.value?.status === "PROCESSED" && canAny(permissions.notify);
+      }
+      if (action === "unprocess") {
+        return period.value?.status === "PROCESSED" && canAny(permissions.unprocess);
+      }
       return canAny(permissions[action]);
     })
     .map(action => ({ action, ...workflowButtons[action] }));
@@ -162,6 +168,12 @@ const reopenDialog = ref(false);
 
 const askWorkflowAction = (action: StatusAction) => {
   if (action === "reopen" && (period.value?.status !== "SUBMITTED" || !canAny(workflowPermissionsFor(props.section).reopen))) {
+    return;
+  }
+  if (action === "notify" && (period.value?.status !== "PROCESSED" || !canAny(workflowPermissionsFor(props.section).notify))) {
+    return;
+  }
+  if (action === "unprocess" && (period.value?.status !== "PROCESSED" || !canAny(workflowPermissionsFor(props.section).unprocess))) {
     return;
   }
   pendingWorkflowAction.value = action;
@@ -182,6 +194,8 @@ const runPendingWorkflowAction = async (payload?: RefundDeductionWorkflowPayload
   if (action === "reopen" && (period.value?.status !== "SUBMITTED" || !canAny(workflowPermissionsFor(props.section).reopen))) {
     return;
   }
+  if (action === "notify" && period.value?.status !== "PROCESSED") return;
+  if (action === "unprocess" && period.value?.status !== "PROCESSED") return;
 
   runningWorkflow.value = true;
   try {
