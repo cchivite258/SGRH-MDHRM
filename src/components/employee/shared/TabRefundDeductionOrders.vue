@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { computed, ref } from "vue";
+import { computed, ref, type PropType } from "vue";
 import { useI18n } from "vue-i18n";
 import { useToast } from "vue-toastification";
 import Card from "@/app/common/components/Card.vue";
@@ -41,11 +41,11 @@ const props = defineProps({
     default: "",
   },
   previousStep: {
-    type: Number,
+    type: Number as PropType<number | null>,
     default: null,
   },
   nextStep: {
-    type: Number,
+    type: Number as PropType<number | null>,
     default: null,
   },
 });
@@ -53,6 +53,10 @@ const props = defineProps({
 const emit = defineEmits<{
   (event: "onStepChange", step: number): void;
 }>();
+
+const changeStep = (step: number | null) => {
+  if (step != null) emit("onStepChange", step);
+};
 
 const { t } = useI18n();
 const toast = useToast();
@@ -278,11 +282,11 @@ const onRowAction = (action: string, order: EmployeeRefundDeductionOrder) => {
   />
 
   <v-card-actions v-if="previousStep || nextStep" class="d-flex justify-space-between mt-5">
-    <v-btn v-if="previousStep" color="secondary" variant="outlined" @click="emit('onStepChange', previousStep)">
+    <v-btn v-if="previousStep" color="secondary" variant="outlined" @click="changeStep(previousStep)">
       <i class="ph-arrow-left me-2" /> {{ $t("t-back") }}
     </v-btn>
     <v-spacer v-else />
-    <v-btn v-if="nextStep" color="secondary" variant="elevated" @click="emit('onStepChange', nextStep)">
+    <v-btn v-if="nextStep" color="secondary" variant="elevated" @click="changeStep(nextStep)">
       {{ $t("t-proceed") }} <i class="ph-arrow-right ms-2" />
     </v-btn>
   </v-card-actions>
