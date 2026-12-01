@@ -100,12 +100,15 @@ const runningWorkflow = ref(false);
 const statusActions = computed(() => {
   const permissions = workflowPermissionsFor(props.section);
   // Em consulta: processar lote fica só no formulário de processar.
-  // Rejeitar lote (SUBMITTED + REOPEN) e reverter processamento (PROCESSED + UNPROCESS) ficam aqui.
+  // Rejeitar lote (SUBMITTED), notificar e anular processamento (PROCESSED) ficam aqui.
   return allowedWorkflowActions(period.value?.status, props.section)
     .filter((action): action is StatusAction => {
       if (action === "generate" || action === "process") return false;
       if (action === "reopen") {
         return period.value?.status === "SUBMITTED" && canAny(permissions.reopen);
+      }
+      if (action === "notify") {
+        return period.value?.status === "PROCESSED" && canAny(permissions.notify);
       }
       return canAny(permissions[action]);
     })
@@ -196,6 +199,12 @@ const askWorkflowAction = (action: StatusAction) => {
   if (action === "reopen" && (period.value?.status !== "SUBMITTED" || !canAny(workflowPermissionsFor(props.section).reopen))) {
     return;
   }
+  if (action === "notify" && (period.value?.status !== "PROCESSED" || !canAny(workflowPermissionsFor(props.section).notify))) {
+    return;
+  }
+  if (action === "unprocess" && (period.value?.status !== "PROCESSED" || !canAny(workflowPermissionsFor(props.section).unprocess))) {
+    return;
+  }
   pendingWorkflowAction.value = action;
   if (action === "unprocess") {
     unprocessDialog.value = true;
@@ -214,6 +223,8 @@ const runPendingWorkflowAction = async (payload?: RefundDeductionWorkflowPayload
   if (action === "reopen" && (period.value?.status !== "SUBMITTED" || !canAny(workflowPermissionsFor(props.section).reopen))) {
     return;
   }
+  if (action === "notify" && period.value?.status !== "PROCESSED") return;
+  if (action === "unprocess" && period.value?.status !== "PROCESSED") return;
 
   runningWorkflow.value = true;
   try {

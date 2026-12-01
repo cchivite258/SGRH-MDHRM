@@ -114,6 +114,7 @@ const actionOptions = computed<OptionType[]>(() => [
   { title: t("t-payment-order-submit-batch"), value: "submit", icon: "ph-paper-plane-tilt" },
   { title: t("t-settle-payment-order-batch"), value: "settle", icon: "ph-coins" },
   { title: t("t-payment-order-reopen-batch"), value: "reopen", icon: "ph-x-circle" },
+  { title: t("t-payment-order-notify-batch"), value: "notify", icon: "ph-bell" },
   { title: t("t-payment-order-unprocess-batch"), value: "unprocess", icon: "ph-arrow-u-up-left" },
   { title: t("t-delete"), value: "delete", icon: "ph-trash" },
 ]);
@@ -131,6 +132,7 @@ const actionPermissionByValue = computed<Record<string, PermissionRequirement>>(
   submit: periodPermissions.value.SUBMIT,
   settle: settleAccessPermissions.value,
   reopen: periodPermissions.value.REOPEN,
+  notify: workflowPermissionsFor(props.section).notify,
   unprocess: workflowPermissionsFor(props.section).unprocess,
   delete: periodPermissions.value.DELETE,
 }));
@@ -286,7 +288,7 @@ const unprocessPeriodId = ref<PaymentOrderPeriodId | null>(null);
 const unprocessLoading = ref(false);
 const workflowDialog = ref(false);
 const workflowLoading = ref(false);
-const pendingWorkflowAction = ref<"generate" | "submit" | null>(null);
+const pendingWorkflowAction = ref<"generate" | "submit" | "notify" | null>(null);
 const pendingWorkflowPeriod = ref<PaymentOrderPeriodListing | null>(null);
 const { recordErrorsDialog, recordErrors, recordErrorsMessage, showRecordErrors } = useApiRecordErrors();
 
@@ -367,11 +369,13 @@ const onConfirmUnprocess = async (payload: RefundDeductionUnprocessPayload) => {
   }
 };
 
-const askListWorkflowAction = (action: "generate" | "submit", item: PaymentOrderPeriodListing) => {
+const askListWorkflowAction = (action: "generate" | "submit" | "notify", item: PaymentOrderPeriodListing) => {
   if (action === "generate" && !can(periodPermissions.value.GENERATE)) return;
   if (action === "submit" && !can(periodPermissions.value.SUBMIT)) return;
+  if (action === "notify" && !canAny(workflowPermissionsFor(props.section).notify)) return;
   if (action === "generate" && item.status !== "OPEN" && item.status !== "GENERATED") return;
   if (action === "submit" && item.status !== "GENERATED") return;
+  if (action === "notify" && item.status !== "PROCESSED") return;
 
   pendingWorkflowAction.value = action;
   pendingWorkflowPeriod.value = item;
@@ -410,6 +414,7 @@ const onActionSelect = (option: string, item: PaymentOrderPeriodListing) => {
   if (option === "submit") askListWorkflowAction("submit", item);
   if (option === "settle") onSettleClick(item);
   if (option === "reopen") onReopenClick(item);
+  if (option === "notify") askListWorkflowAction("notify", item);
   if (option === "unprocess") onUnprocessClick(item);
   if (option === "delete") onDelete(item);
 };

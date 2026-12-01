@@ -83,6 +83,7 @@ export const paymentOrderPeriodStatuses: PaymentOrderPeriodStatus[] = [
   "NEEDS_INTERVENTION",
   "INTEGRATED",
   "PROCESSED",
+  "NOTIFIED",
   "POSTED",
 ];
 
@@ -99,10 +100,11 @@ export const erpActionsByStatus: Record<PaymentOrderPeriodStatus, string[]> = {
   NEEDS_INTERVENTION: ["view", "history", "resend"],
   INTEGRATED: viewOnly,
   PROCESSED: viewOnly,
+  NOTIFIED: viewOnly,
   POSTED: viewOnly,
 };
 
-/** Reembolsos e descontos: regularização HR com submit/reopen/process/unprocess. */
+/** Reembolsos e descontos: processado pode ser notificado ou anulado; notificado já não muda de estado. */
 export const refundsActionsByStatus: Record<PaymentOrderPeriodStatus, string[]> = {
   OPEN: ["view", "history", "generate", "delete"],
   GENERATED: ["view", "history", "generate", "submit", "delete"],
@@ -112,7 +114,8 @@ export const refundsActionsByStatus: Record<PaymentOrderPeriodStatus, string[]> 
   RETRY_SCHEDULED: viewOnly,
   NEEDS_INTERVENTION: viewOnly,
   INTEGRATED: viewOnly,
-  PROCESSED: ["view", "history", "unprocess"],
+  PROCESSED: ["view", "history", "notify", "unprocess"],
+  NOTIFIED: viewOnly,
   POSTED: viewOnly,
 };
 
@@ -131,6 +134,7 @@ const LIST_MENU_ACTIONS = new Set([
   "settle",
   "reopen",
   "unprocess",
+  "notify",
   "delete",
 ]);
 
@@ -196,6 +200,7 @@ const STATUS_CHIP_VALUE: Record<PaymentOrderPeriodStatus, string> = {
   NEEDS_INTERVENTION: "high",
   INTEGRATED: "POSTED",
   PROCESSED: "DRAFT",
+  NOTIFIED: "POSTED",
   POSTED: "POSTED",
 };
 

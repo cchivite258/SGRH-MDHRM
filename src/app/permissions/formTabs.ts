@@ -17,6 +17,7 @@ export const EMPLOYEE_FORM_TABS = [
   { value: 4, label: "t-dependents", permissions: PERMISSIONS.EMPLOYEE.DEPENDENTS_VIEW },
   { value: 5, label: "t-health-plan", permissions: PERMISSIONS.EMPLOYEE.HEALTH_PLAN_VIEW },
   { value: 6, label: "t-integration", permissions: PERMISSIONS.EMPLOYEE.FORM_INSTITUTION_VIEW },
+  { value: 7, label: "t-refunds-and-deductions", permissions: PERMISSIONS.REFUND_DEDUCTION_PERIODS.VIEW },
 ] as const satisfies readonly PermissionedFormTab[];
 
 export const CONTRACT_FORM_TABS = [
