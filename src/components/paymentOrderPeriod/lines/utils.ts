@@ -57,20 +57,20 @@ export const lineTypeLabelKey = (type?: PaymentOrderLineType | null) => {
 
 const hasAmount = (value: unknown) => value !== null && value !== undefined && String(value).trim() !== "";
 
-type BalanceSource = Pick<PaymentOrderLine, "type" | "amountToPay" | "amountSettled">;
+type BalanceSource = Pick<PaymentOrderLine, "amountToPay" | "amountSettled">;
 
 /** The settled amount is always handled as positive, even if stored with a sign. */
 export const settledAmount = (line: Pick<PaymentOrderLine, "amountSettled">) =>
   roundAmount(Math.abs(toAmount(line.amountSettled)));
 
 /**
- * `amountSettled` is always positive: refunds (positive amount to pay) subtract it,
- * deductions (negative amount to pay) add it.
+ * Remaining balance = |amountToPay| − |amountSettled|.
+ * Both refunds and deductions use positive magnitudes in the UI; settling always reduces the balance.
  */
 export const lineBalance = (line: BalanceSource) => {
-  const amountToPay = toAmount(line.amountToPay);
+  const amountToPay = Math.abs(toAmount(line.amountToPay));
   const amountSettled = settledAmount(line);
-  return roundAmount(line.type === "DEDUCTION" ? amountToPay + amountSettled : amountToPay - amountSettled);
+  return roundAmount(amountToPay - amountSettled);
 };
 
 export const isLineSettled = (line: BalanceSource) =>

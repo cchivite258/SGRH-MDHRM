@@ -109,12 +109,22 @@ const readonlyNoticeKey = computed(() => {
   return "";
 });
 
+const hasSavedSettledAmount = (line: PaymentOrderLine) =>
+  line.amountSettled !== null && line.amountSettled !== undefined && String(line.amountSettled).trim() !== "";
+
+/** Draft inicial: automático → calculated; se já gravado → gravado; senão → copia valor a pagar. */
 const draftAmountSettledValue = (line: PaymentOrderLine) => {
   if (isAutomaticSettledAmount.value) {
     return String(roundAmount(Math.abs(toAmount(line.calculatedAmountSettled))));
   }
-  return String(settledAmount(line));
+  if (hasSavedSettledAmount(line)) {
+    return String(settledAmount(line));
+  }
+  return String(roundAmount(Math.abs(toAmount(line.amountToPay))));
 };
+
+/** Valor de referência do draft (cópia ou gravado). Usado para detetar edição do utilizador. */
+const settledAmountBaseline = (line: PaymentOrderLine) => roundAmount(Number(draftAmountSettledValue(line)));
 
 const loadSettledAmountMode = async (contractId?: string | number | null) => {
   if (contractId === null || contractId === undefined || contractId === "") {
@@ -247,12 +257,23 @@ const draftAmount = (line: PaymentOrderLine) => {
   return Number.isFinite(parsed) ? roundAmount(parsed) : null;
 };
 
-const isDirty = (line: PaymentOrderLine) => {
+/** Utilizador alterou o draft relativamente ao valor inicial mostrado. */
+const isUserEdited = (line: PaymentOrderLine) => {
   const draft = drafts[line.id];
   if (!draft) return false;
-  const amountChanged = draftAmount(line) !== settledAmount(line);
+  const amountChanged = draftAmount(line) !== settledAmountBaseline(line);
   const notesChanged = draft.notes.trim() !== (line.notes ?? "").trim();
   return amountChanged || notesChanged;
+};
+
+/**
+ * Precisa de gravar: edição do utilizador, OU valor só em draft (cópia do valor a pagar)
+ * ainda sem amountSettled persistido — senão o Processar ficava bloqueado sem opção de Gravar.
+ */
+const isDirty = (line: PaymentOrderLine) => {
+  if (isUserEdited(line)) return true;
+  if (!canEditAmounts.value || isAutomaticSettledAmount.value) return false;
+  return !hasSavedSettledAmount(line) && draftAmount(line) !== null;
 };
 
 const amountError = (line: PaymentOrderLine) => {
@@ -269,8 +290,10 @@ const amountWarning = (line: PaymentOrderLine) => {
 };
 
 const effectiveLine = (line: PaymentOrderLine): PaymentOrderLine => {
-  if (!isDirty(line)) return line;
-  const amount = draftAmount(line) ?? 0;
+  // Em modo editável o saldo acompanha o draft (incl. cópia inicial do valor a pagar).
+  if (!canEditAmounts.value && !isDirty(line)) return line;
+  const amount = draftAmount(line);
+  if (amount === null) return line;
   return {
     ...line,
     amountSettled: amount,
@@ -281,6 +304,7 @@ const effectiveLine = (line: PaymentOrderLine): PaymentOrderLine => {
 const effectiveLines = computed(() => lines.value.map(effectiveLine));
 const liveSettledLines = computed(() => effectiveLines.value.filter(isLineSettled).length);
 const dirtyLines = computed(() => lines.value.filter(isDirty));
+const hasUserEdits = computed(() => lines.value.some(isUserEdited));
 const invalidLines = computed(() => dirtyLines.value.filter(line => !!amountError(line)));
 const dirtySettledTotal = computed(() =>
   dirtyLines.value.reduce((sum, line) => sum + (draftAmount(line) ?? 0), 0)
@@ -619,8 +643,11 @@ onBeforeUnmount(() => {
                     <div class="font-weight-medium" :title="employeeName(line)">{{ employeeName(line) }}</div>
                     <div class="settle-table__sub text-medium-emphasis">
                       {{ employeeNumber(line) }}
-                      <span v-if="isDirty(line)" class="ms-1">
+                      <span v-if="isUserEdited(line)" class="ms-1">
                         <Status status="PENDING" :label="$t('t-payment-order-edited')" />
+                      </span>
+                      <span v-else-if="isDirty(line)" class="ms-1">
+                        <Status status="PENDING" :label="$t('t-payment-order-pending-save')" />
                       </span>
                     </div>
                   </td>
@@ -654,7 +681,7 @@ onBeforeUnmount(() => {
                     <div :class="isLineSettled(effectiveLine(line)) ? 'text-success' : 'text-warning'" class="font-weight-bold">
                       {{ formatAmount(lineBalance(effectiveLine(line))) }}
                     </div>
-                    <div v-if="isDirty(line)" class="text-caption text-medium-emphasis">
+                    <div v-if="isUserEdited(line)" class="text-caption text-medium-emphasis">
                       {{ $t("t-payment-order-projected-balance") }}
                     </div>
                   </td>
@@ -685,7 +712,7 @@ onBeforeUnmount(() => {
                         </v-btn>
                       </template>
                     </v-tooltip>
-                    <v-tooltip v-if="isDirty(line)" :text="$t('t-payment-order-discard-changes')" location="top">
+                    <v-tooltip v-if="isUserEdited(line)" :text="$t('t-payment-order-discard-changes')" location="top">
                       <template #activator="{ props: tooltipProps }">
                         <v-btn v-bind="tooltipProps" icon size="x-small" variant="text" color="secondary" @click="revertLine(line)">
                           <i class="ph-arrow-counter-clockwise" style="font-size: 16px" />
@@ -729,7 +756,11 @@ onBeforeUnmount(() => {
           </v-avatar>
           <div>
             <div class="font-weight-bold text-body-2">
-              {{ $t("t-payment-order-changes-pending", { count: dirtyLines.length }) }}
+              {{
+                hasUserEdits
+                  ? $t("t-payment-order-changes-pending", { count: dirtyLines.length })
+                  : $t("t-payment-order-defaults-pending", { count: dirtyLines.length })
+              }}
             </div>
             <div v-if="invalidLines.length" class="text-caption text-danger">
               {{ $t("t-payment-order-fix-errors") }}
@@ -737,7 +768,13 @@ onBeforeUnmount(() => {
           </div>
         </div>
         <div class="d-flex ga-2">
-          <v-btn variant="outlined" color="secondary" :disabled="saving" @click="discardChanges">
+          <v-btn
+            v-if="hasUserEdits"
+            variant="outlined"
+            color="secondary"
+            :disabled="saving"
+            @click="discardChanges"
+          >
             <i class="ph-arrow-counter-clockwise me-1" /> {{ $t("t-payment-order-discard-changes") }}
           </v-btn>
           <v-btn color="primary" variant="elevated" :loading="saving" :disabled="saving" @click="onSaveClick">
